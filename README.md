@@ -163,7 +163,7 @@ You are free to use, modify, and distribute this project for personal and educat
 
 **Shreyas Goyal**
 
-* 💼 **LinkedIn:** https://www.linkedin.com/in/your-linkedin-username/
+* 💼 **LinkedIn:** https://www.linkedin.com/in/shreyas-goyalofficial
 * 💻 **GitHub:** https://github.com/shreyas2007-goyal
 * 📂 **Repository:** https://github.com/shreyas2007-goyal/2048_Game
 
