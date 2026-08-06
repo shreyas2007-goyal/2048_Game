@@ -166,9 +166,7 @@ You are free to use, modify, and distribute this project for personal and educat
 * 💼 **LinkedIn:** https://www.linkedin.com/in/shreyas-goyalofficial
 * 💻 **GitHub:** https://github.com/shreyas2007-goyal
 * 📂 **Repository:** https://github.com/shreyas2007-goyal/2048_Game
-
 ---
-
 ### ⭐ Support
 
 If you found this project helpful:
@@ -177,5 +175,4 @@ If you found this project helpful:
 * 🍴 Fork the project
 * 💻 Follow me on GitHub
 * 🤝 Connect with me on LinkedIn
-
 Your support helps me continue building and sharing open-source projects. Thank you!
