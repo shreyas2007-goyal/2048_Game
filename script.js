@@ -75,10 +75,17 @@ function playPowerSound() {
 }
 
 function playGameOverSound() {
-    const notes = [392, 349.23, 311.13, 246.94];
-    notes.forEach((freq, idx) => {
-        playTone(freq, 0.22, "sawtooth", 0.11, idx * 0.14, freq * 0.92);
+    // Distinct descending "wah-wah-wah-waaaah" game-over melody + low bass thud
+    const notes = [
+        { freq: 330, dur: 0.22, delay: 0 },
+        { freq: 293.66, dur: 0.22, delay: 0.2 },
+        { freq: 261.63, dur: 0.22, delay: 0.4 },
+        { freq: 196, dur: 0.55, delay: 0.62, end: 145 }
+    ];
+    notes.forEach((n) => {
+        playTone(n.freq, n.dur, "sawtooth", 0.13, n.delay, n.end || n.freq * 0.94);
     });
+    playTone(95, 0.45, "triangle", 0.18, 0.62, 55);
 }
 
 function playWinSound() {
@@ -132,15 +139,7 @@ function updatePowerUI() {
     }
 }
 
-function updateComboUI() {
-    const pill = document.getElementById("combo-pill");
-    if (streak >= 2) {
-        pill.textContent = `x${streak} COMBO`;
-        pill.classList.remove("hidden");
-    } else {
-        pill.classList.add("hidden");
-    }
-}
+function updateComboUI() {}
 
 function updateScores(gained = 0) {
     const scoreEl = document.getElementById("score");
