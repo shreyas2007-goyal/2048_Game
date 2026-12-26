@@ -10,6 +10,10 @@ let wonShown = false;
 let isGameOver = false;
 let previousState = null;
 
+let streak = 0;
+let activePower = null;
+let powerUps = { smash: 1, shuffle: 1, boost: 1 };
+
 let audioCtx = null;
 
 function getAudioCtx() {
@@ -57,11 +61,17 @@ function playMoveSound() {
 
 function playMergeSound(maxMerged) {
     const step = Math.max(0, Math.log2(maxMerged || 4) - 2);
-    const baseFreq = Math.min(980, 440 * Math.pow(1.09, step));
+    const streakBoost = Math.min(streak, 5) * 18;
+    const baseFreq = Math.min(1020, 440 * Math.pow(1.09, step) + streakBoost);
     playTone(baseFreq, 0.11, "sine", 0.16, 0, baseFreq * 1.18);
     if (maxMerged >= 64) {
         playTone(baseFreq * 1.5, 0.14, "triangle", 0.1, 0.04);
     }
+}
+
+function playPowerSound() {
+    playTone(520, 0.08, "triangle", 0.14, 0, 880);
+    playTone(780, 0.12, "sine", 0.12, 0.06, 1040);
 }
 
 function playGameOverSound() {
@@ -94,6 +104,44 @@ function toggleSound() {
     }
 }
 
+function updatePowerUI() {
+    document.getElementById("count-smash").textContent = powerUps.smash;
+    document.getElementById("count-shuffle").textContent = powerUps.shuffle;
+    document.getElementById("count-boost").textContent = powerUps.boost;
+
+    const smashBtn = document.getElementById("power-smash");
+    const shuffleBtn = document.getElementById("power-shuffle");
+    const boostBtn = document.getElementById("power-boost");
+
+    smashBtn.disabled = powerUps.smash <= 0 || isGameOver;
+    shuffleBtn.disabled = powerUps.shuffle <= 0 || isGameOver;
+    boostBtn.disabled = powerUps.boost <= 0 || isGameOver;
+
+    smashBtn.classList.toggle("active", activePower === "smash");
+    boostBtn.classList.toggle("active", activePower === "boost");
+
+    const hintEl = document.getElementById("power-hint");
+    if (activePower === "smash") {
+        hintEl.textContent = "Tap any tile to smash & remove it (tap Smash again to cancel)";
+        hintEl.classList.remove("hidden");
+    } else if (activePower === "boost") {
+        hintEl.textContent = "Tap any tile to 2× double its value (tap 2× Boost again to cancel)";
+        hintEl.classList.remove("hidden");
+    } else {
+        hintEl.classList.add("hidden");
+    }
+}
+
+function updateComboUI() {
+    const pill = document.getElementById("combo-pill");
+    if (streak >= 2) {
+        pill.textContent = `x${streak} COMBO`;
+        pill.classList.remove("hidden");
+    } else {
+        pill.classList.add("hidden");
+    }
+}
+
 function updateScores(gained = 0) {
     const scoreEl = document.getElementById("score");
     const bestEl = document.getElementById("best-score");
@@ -111,7 +159,7 @@ function updateScores(gained = 0) {
         floatEl.className = "score-float";
         floatEl.textContent = `+${gained}`;
         layer.appendChild(floatEl);
-        setTimeout(() => floatEl.remove(), 760);
+        setTimeout(() => floatEl.remove(), 740);
     }
 }
 
@@ -122,6 +170,9 @@ function cloneBoard(b) {
 function startGame() {
     board = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
     score = 0;
+    streak = 0;
+    activePower = null;
+    powerUps = { smash: 1, shuffle: 1, boost: 1 };
     wonShown = false;
     isGameOver = false;
     previousState = null;
@@ -133,6 +184,8 @@ function startGame() {
     const first = addNumber();
     const second = addNumber();
     updateScores(0);
+    updateComboUI();
+    updatePowerUI();
     drawBoard([first, second].filter(Boolean), []);
 }
 
@@ -140,11 +193,17 @@ function undoMove() {
     if (!previousState) return;
     board = cloneBoard(previousState.board);
     score = previousState.score;
+    streak = previousState.streak;
+    powerUps = { ...previousState.powerUps };
+    activePower = null;
     isGameOver = false;
     previousState = null;
+
     document.getElementById("game-over-overlay").classList.add("hidden");
     document.getElementById("undo-btn").disabled = true;
     updateScores(0);
+    updateComboUI();
+    updatePowerUI();
     drawBoard([], []);
 }
 
@@ -180,11 +239,88 @@ function drawBoard(newPositions = [], mergedPositions = []) {
                 tile.classList.add(val <= 2048 ? `tile-${val}` : "tile-super");
                 if (isNew(r, c)) tile.classList.add("tile-new");
                 if (isMerged(r, c)) tile.classList.add("tile-merged");
+
+                if (activePower === "smash" || activePower === "boost") {
+                    tile.classList.add("selectable");
+                    tile.addEventListener("click", () => applyTilePower(r, c));
+                }
             }
 
             boardDiv.appendChild(tile);
         }
     }
+}
+
+function applyTilePower(r, c) {
+    if (!activePower || board[r][c] === 0) return;
+
+    previousState = {
+        board: cloneBoard(board),
+        score,
+        streak,
+        powerUps: { ...powerUps }
+    };
+    document.getElementById("undo-btn").disabled = false;
+
+    if (activePower === "smash" && powerUps.smash > 0) {
+        board[r][c] = 0;
+        powerUps.smash--;
+        activePower = null;
+        playPowerSound();
+        updatePowerUI();
+        drawBoard([], []);
+    } else if (activePower === "boost" && powerUps.boost > 0) {
+        const nextVal = board[r][c] * 2;
+        board[r][c] = nextVal;
+        powerUps.boost--;
+        activePower = null;
+        score += nextVal;
+        playPowerSound();
+        updateScores(nextVal);
+        updatePowerUI();
+        drawBoard([], [{ r, c }]);
+        checkWinOrOver();
+    }
+}
+
+function useShufflePower() {
+    if (isGameOver || powerUps.shuffle <= 0) return;
+    activePower = null;
+
+    const values = [];
+    for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+            if (board[r][c] !== 0) values.push(board[r][c]);
+        }
+    }
+    if (values.length <= 1) return;
+
+    previousState = {
+        board: cloneBoard(board),
+        score,
+        streak,
+        powerUps: { ...powerUps }
+    };
+    document.getElementById("undo-btn").disabled = false;
+
+    for (let i = values.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [values[i], values[j]] = [values[j], values[i]];
+    }
+
+    let idx = 0;
+    for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+            if (board[r][c] !== 0) {
+                board[r][c] = values[idx++];
+            }
+        }
+    }
+
+    powerUps.shuffle--;
+    playPowerSound();
+    updatePowerUI();
+    drawBoard([], []);
 }
 
 function slideLine(line) {
@@ -243,11 +379,48 @@ function hasReached2048() {
     return false;
 }
 
+function checkWinOrOver() {
+    if (!wonShown && hasReached2048()) {
+        wonShown = true;
+        playWinSound();
+        document.getElementById("win-score").textContent = score;
+        document.getElementById("win-overlay").classList.remove("hidden");
+        return;
+    }
+
+    if (!hasAvailableMoves()) {
+        isGameOver = true;
+        playGameOverSound();
+        updatePowerUI();
+        document.getElementById("final-score").textContent = score;
+        document.getElementById("game-over-overlay").classList.remove("hidden");
+    }
+}
+
+function rewardPowerUps(highestMerged) {
+    if (highestMerged >= 64 && highestMerged < 128) {
+        powerUps.smash++;
+    } else if (highestMerged >= 128 && highestMerged < 256) {
+        powerUps.shuffle++;
+    } else if (highestMerged >= 256) {
+        powerUps.boost++;
+    } else if (streak > 0 && streak % 5 === 0) {
+        powerUps.boost++;
+    }
+}
+
 function move(direction) {
     if (isGameOver) return;
+    if (activePower) {
+        activePower = null;
+        updatePowerUI();
+    }
 
     const snapshotBoard = cloneBoard(board);
     const snapshotScore = score;
+    const snapshotStreak = streak;
+    const snapshotPowers = { ...powerUps };
+
     let changed = false;
     let totalGained = 0;
     let highestMerged = 0;
@@ -260,9 +433,7 @@ function move(direction) {
             const res = slideLine(working);
             const nextRow = direction === "right" ? res.line.reverse() : res.line;
 
-            if (old.some((v, idx) => v !== nextRow[idx])) {
-                changed = true;
-            }
+            if (old.some((v, idx) => v !== nextRow[idx])) changed = true;
             board[r] = nextRow;
             totalGained += res.gained;
             if (res.maxMerged > highestMerged) highestMerged = res.maxMerged;
@@ -279,12 +450,8 @@ function move(direction) {
             const res = slideLine(working);
             const nextCol = direction === "down" ? res.line.reverse() : res.line;
 
-            if (old.some((v, idx) => v !== nextCol[idx])) {
-                changed = true;
-            }
-            for (let r = 0; r < SIZE; r++) {
-                board[r][c] = nextCol[r];
-            }
+            if (old.some((v, idx) => v !== nextCol[idx])) changed = true;
+            for (let r = 0; r < SIZE; r++) board[r][c] = nextCol[r];
             totalGained += res.gained;
             if (res.maxMerged > highestMerged) highestMerged = res.maxMerged;
 
@@ -297,53 +464,42 @@ function move(direction) {
 
     if (!changed) return;
 
-    previousState = { board: snapshotBoard, score: snapshotScore };
+    previousState = {
+        board: snapshotBoard,
+        score: snapshotScore,
+        streak: snapshotStreak,
+        powerUps: snapshotPowers
+    };
     document.getElementById("undo-btn").disabled = false;
 
-    score += totalGained;
-    updateScores(totalGained);
-
     if (totalGained > 0) {
+        streak++;
+        const comboBonus = streak >= 3 ? Math.round(totalGained * 0.25) : 0;
+        const pointsEarned = totalGained + comboBonus;
+        score += pointsEarned;
+        rewardPowerUps(highestMerged);
+        updateScores(pointsEarned);
         playMergeSound(highestMerged);
     } else {
+        streak = 0;
         playMoveSound();
     }
 
+    updateComboUI();
+    updatePowerUI();
+
     const spawned = addNumber();
     drawBoard(spawned ? [spawned] : [], mergedPositions);
-
-    if (!wonShown && hasReached2048()) {
-        wonShown = true;
-        playWinSound();
-        document.getElementById("win-score").textContent = score;
-        document.getElementById("win-overlay").classList.remove("hidden");
-        return;
-    }
-
-    if (!hasAvailableMoves()) {
-        isGameOver = true;
-        playGameOverSound();
-        document.getElementById("final-score").textContent = score;
-        document.getElementById("game-over-overlay").classList.remove("hidden");
-    }
+    checkWinOrOver();
 }
 
 document.addEventListener("keydown", (e) => {
     const keyMap = {
-        ArrowLeft: "left",
-        a: "left",
-        A: "left",
-        ArrowRight: "right",
-        d: "right",
-        D: "right",
-        ArrowUp: "up",
-        w: "up",
-        W: "up",
-        ArrowDown: "down",
-        s: "down",
-        S: "down"
+        ArrowLeft: "left", a: "left", A: "left",
+        ArrowRight: "right", d: "right", D: "right",
+        ArrowUp: "up", w: "up", W: "up",
+        ArrowDown: "down", s: "down", S: "down"
     };
-
     const dir = keyMap[e.key];
     if (dir) {
         e.preventDefault();
@@ -369,13 +525,25 @@ boardEl.addEventListener("touchend", (e) => {
     const absY = Math.abs(dy);
 
     if (Math.max(absX, absY) < 24) return;
-    if (absX > absY) {
-        move(dx > 0 ? "right" : "left");
-    } else {
-        move(dy > 0 ? "down" : "up");
-    }
+    if (absX > absY) move(dx > 0 ? "right" : "left");
+    else move(dy > 0 ? "down" : "up");
 }, { passive: true });
 
+document.getElementById("power-smash").addEventListener("click", () => {
+    if (isGameOver || powerUps.smash <= 0) return;
+    activePower = activePower === "smash" ? null : "smash";
+    updatePowerUI();
+    drawBoard([], []);
+});
+
+document.getElementById("power-boost").addEventListener("click", () => {
+    if (isGameOver || powerUps.boost <= 0) return;
+    activePower = activePower === "boost" ? null : "boost";
+    updatePowerUI();
+    drawBoard([], []);
+});
+
+document.getElementById("power-shuffle").addEventListener("click", useShufflePower);
 document.getElementById("sound-toggle").addEventListener("click", toggleSound);
 document.getElementById("undo-btn").addEventListener("click", undoMove);
 document.getElementById("restart-btn").addEventListener("click", startGame);
