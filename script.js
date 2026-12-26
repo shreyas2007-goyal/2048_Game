@@ -177,7 +177,6 @@ function startGame() {
     previousState = null;
 
     document.getElementById("game-over-overlay").classList.add("hidden");
-    document.getElementById("win-overlay").classList.add("hidden");
     document.getElementById("undo-btn").disabled = true;
 
     const first = addNumber();
@@ -382,9 +381,6 @@ function checkWinOrOver() {
     if (!wonShown && hasReached2048()) {
         wonShown = true;
         playWinSound();
-        document.getElementById("win-score").textContent = score;
-        document.getElementById("win-overlay").classList.remove("hidden");
-        return;
     }
 
     if (!hasAvailableMoves()) {
@@ -547,10 +543,6 @@ document.getElementById("sound-toggle").addEventListener("click", toggleSound);
 document.getElementById("undo-btn").addEventListener("click", undoMove);
 document.getElementById("restart-btn").addEventListener("click", startGame);
 document.getElementById("try-again-btn").addEventListener("click", startGame);
-document.getElementById("win-restart-btn").addEventListener("click", startGame);
-document.getElementById("keep-playing-btn").addEventListener("click", () => {
-    document.getElementById("win-overlay").classList.add("hidden");
-});
 
 updateSoundButton();
 startGame();

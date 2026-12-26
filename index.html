@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>2048 — Power-Up Edition</title>
+    <title>Tiles Matcher Magic 2048</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
 <main class="container">
     <header class="header">
         <div class="brand">
-            <h1 class="logo-title">2048</h1>
+            <h1 class="logo-title">Tiles Matcher Magic 2048</h1>
         </div>
 
         <div class="scores">
@@ -70,18 +70,6 @@
                 <h2>Out of Moves!</h2>
                 <p class="overlay-score">Final Score: <strong id="final-score">0</strong></p>
                 <button class="btn btn-primary btn-lg" id="try-again-btn" type="button">Play Again</button>
-            </div>
-        </div>
-
-        <div class="overlay hidden" id="win-overlay" role="dialog" aria-modal="true">
-            <div class="overlay-card">
-                <div class="overlay-badge win-badge">2048 REACHED!</div>
-                <h2>You Won!</h2>
-                <p class="overlay-score">Score: <strong id="win-score">0</strong></p>
-                <div class="overlay-actions">
-                    <button class="btn btn-secondary" id="keep-playing-btn" type="button">Keep Playing</button>
-                    <button class="btn btn-primary" id="win-restart-btn" type="button">New Game</button>
-                </div>
             </div>
         </div>
     </section>
