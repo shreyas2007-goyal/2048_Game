@@ -2,23 +2,79 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2048 Game</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>2048 Arcade — Play &amp; Merge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="container">
+<div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+<div class="bg-glow bg-glow-2" aria-hidden="true"></div>
 
-    <h1>2048</h1>
+<main class="container">
+    <header class="header">
+        <div class="brand">
+            <div class="logo-badge">2048</div>
+            <p class="tagline">Merge tiles. Beat your best.</p>
+        </div>
 
-    <button onclick="startGame()">Restart</button>
+        <div class="scores">
+            <div class="score-card" id="score-card">
+                <span class="score-label">SCORE</span>
+                <span class="score-value" id="score">0</span>
+                <div class="score-float-layer" id="score-float-layer" aria-hidden="true"></div>
+            </div>
+            <div class="score-card best-card">
+                <span class="score-label">BEST</span>
+                <span class="score-value" id="best-score">0</span>
+            </div>
+        </div>
+    </header>
 
-    <div id="board"></div>
+    <section class="controls">
+        <button class="btn btn-secondary" id="sound-toggle" type="button" aria-label="Toggle Sound">
+            <span id="sound-icon">🔊</span>
+            <span id="sound-label">Sound On</span>
+        </button>
+        <div class="controls-right">
+            <button class="btn btn-secondary" id="undo-btn" type="button" disabled>Undo</button>
+            <button class="btn btn-primary" id="restart-btn" type="button">New Game</button>
+        </div>
+    </section>
 
-</div>
+    <section class="board-wrapper">
+        <div id="board" role="grid" aria-label="2048 Game Board"></div>
+
+        <div class="overlay hidden" id="game-over-overlay" role="dialog" aria-modal="true">
+            <div class="overlay-card">
+                <div class="overlay-badge over-badge">GAME OVER</div>
+                <h2>Out of Moves!</h2>
+                <p class="overlay-score">Final Score: <strong id="final-score">0</strong></p>
+                <button class="btn btn-primary btn-lg" id="try-again-btn" type="button">Play Again</button>
+            </div>
+        </div>
+
+        <div class="overlay hidden" id="win-overlay" role="dialog" aria-modal="true">
+            <div class="overlay-card">
+                <div class="overlay-badge win-badge">2048 REACHED!</div>
+                <h2>You Won!</h2>
+                <p class="overlay-score">Score: <strong id="win-score">0</strong></p>
+                <div class="overlay-actions">
+                    <button class="btn btn-secondary" id="keep-playing-btn" type="button">Keep Playing</button>
+                    <button class="btn btn-primary" id="win-restart-btn" type="button">New Game</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <p>Use <strong>Arrow Keys</strong>, <strong>WASD</strong>, or <strong>Swipe</strong> to move tiles.</p>
+    </footer>
+</main>
 
 <script src="script.js"></script>
-
 </body>
 </html>
